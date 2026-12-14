@@ -122,6 +122,8 @@ main.kg .ci.lk{opacity:.45}
 .r1{color:#3b82f6;border-color:#3b82f6}
 .r2{color:#d68a00;border-color:#f6c453;box-shadow:0 0 12px #f6c45388}
 main.kg .opt{margin-bottom:0}
+main.kg .urge{text-align:center;font-weight:700;font-size:.85rem;color:var(--pk2);margin:2px 0 6px;animation:urg .5s infinite alternate}
+@keyframes urg{to{transform:scale(1.06)}}
 </style>
 </head>
 <body>
@@ -184,7 +186,16 @@ const wrongItems = () => { const o = []; for (let L = 1; L <= LAST; L++) words(L
 const allWords = () => { let a = []; for (let L = 1; L <= LAST; L++) a = a.concat(words(L)); return a; };
 const jaVoice = () => { try { return speechSynthesis.getVoices().find(v => /^ja/i.test(v.lang)); } catch (e) {} };
 try { speechSynthesis.getVoices(); } catch (e) {}
-const speak = t => { try { const u = new SpeechSynthesisUtterance(t); u.lang = 'ja-JP'; const v = jaVoice(); if (v) u.voice = v; u.rate = .85; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {} };
+const MALE = {ja: /ichiro|otoya|keita|takumi|hattori|ryu|male|男/i, vi: /namminh|nam minh|microsoft an\b|male|nam\b/i};
+function utter(text, lang) {
+  const u = new SpeechSynthesisUtterance(text); u.lang = lang; u.rate = .85;
+  try {
+    const k = lang.slice(0, 2), vs = speechSynthesis.getVoices().filter(v => v.lang.toLowerCase().replace('_', '-').startsWith(k)), m = vs.find(v => MALE[k].test(v.name));
+    if (m) u.voice = m; else { if (vs[0]) u.voice = vs[0]; u.pitch = .6; }
+  } catch (e) {}
+  return u;
+}
+const speak = t => { try { speechSynthesis.cancel(); speechSynthesis.speak(utter(t, 'ja-JP')); } catch (e) {} };
 function el(tag, cls, html, fn) { const e = document.createElement(tag); e.className = cls; e.innerHTML = html; if (fn) e.onclick = fn; return e; }
 function bar(...b) { const n = el('nav', '', ''), d = el('div', '', ''); d.append(...b); n.append(d); $.append(n); }
 let runId = 0;
@@ -194,7 +205,7 @@ function speakAll(list) {
   const id = ++runId; try { speechSynthesis.cancel(); } catch (e) {}
   const next = i => {
     if (id !== runId || i >= list.length) return;
-    try { const u = new SpeechSynthesisUtterance(list[i].r || list[i].j); u.lang = 'ja-JP'; const v = jaVoice(); if (v) u.voice = v; u.rate = .85; u.onend = () => setTimeout(() => next(i + 1), 500); speechSynthesis.speak(u); } catch (e) {}
+    try { const u = utter(list[i].r || list[i].j, 'ja-JP'); u.onend = () => setTimeout(() => next(i + 1), 500); speechSynthesis.speak(u); } catch (e) {}
   };
   next(0);
 }
@@ -203,7 +214,7 @@ let S = {};
 function loadS() { try { S = JSON.parse(localStorage.getItem('kq:' + PID())) || {}; } catch (e) { S = {}; } S.xp = S.xp || 0; S.best = S.best || 0; S.snd = S.snd !== false; S.voice = S.voice !== false; S.bgm = S.bgm !== false; S.gifts = S.gifts || 0; S.inv = S.inv || []; S.streak = S.streak || 0; S.last = S.last || ''; S.dr = S.dr || 0; S.dq = !!S.dq; }
 const save = () => { try { localStorage.setItem('kq:' + PID(), JSON.stringify(S)); } catch (e) {} };
 const lvOf = x => Math.floor(Math.sqrt(x / 50)) + 1;
-const TITLES = ['Tập sự', 'Học trò', 'Ninja', 'Samurai', 'Shogun', 'Huyền thoại'];
+const TITLES = ['Tập sự', 'Học trò', 'Nhẫn giả 忍者', 'Võ sĩ 侍', 'Tướng quân 将軍', 'Huyền thoại'];
 const title = lv => TITLES[Math.min((lv - 1) >> 1, 5)];
 const QN = 20, PRAISE = ['Chính xác!', 'Siêu quá!', 'Giỏi lắm!', 'Tuyệt vời!', 'Đỉnh luôn!'];
 let KT = '';
@@ -213,11 +224,13 @@ const bad = () => { tone(300, .3, 'square', 0, 90, .06); try { navigator.vibrate
 const fanfare = () => [523, 659, 784, 659, 784, 1047, 1319].forEach((f, i) => tone(f, .22, 'triangle', i * .13, 0, .09));
 let bgT, bgI = 0; const PENT = [523, 587, 659, 784, 880, 784, 659, 587, 523, 659, 784, 1047, 880, 784, 659, 587];
 const bgm = on => { clearInterval(bgT); if (on && S.bgm) bgT = setInterval(() => tone(PENT[bgI++ % 16] / 2, .22, 'triangle', 0, 0, .025), 260); };
-const say = (txt, lang) => { if (!S.voice || !window.speechSynthesis || !txt) return; try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(txt); u.lang = lang; u.rate = .85; speechSynthesis.speak(u); } catch (e) {} };
+const say = (txt, lang) => { if (!S.voice || !window.speechSynthesis || !txt) return; try { speechSynthesis.cancel(); speechSynthesis.speak(utter(txt, lang)); } catch (e) {} };
+const sayMany = list => { if (!S.voice || !window.speechSynthesis) return; try { speechSynthesis.cancel(); list.forEach(([t, l]) => speechSynthesis.speak(utter(t, l))); } catch (e) {} };
+const sugoi = () => { [1047, 1319, 1568, 2093].forEach((f, i) => tone(f, .12, 'triangle', i * .06, 0, .06)); say('すごい！', 'ja-JP'); };
 function burst() { for (let i = 0; i < 26; i++) { const s = el('span', 'bp', mix(['🌸', '✨', '⭐', '🎉'])[0]); s.style.cssText = `left:50%;top:40%;--x:${(Math.random() - .5) * 360}px;--y:${(Math.random() - .9) * 300}px`; document.body.append(s); setTimeout(() => s.remove(), 1200); } }
 
-const ITEMS = '🍙 Onigiri|🍜 Ramen|🍡 Dango|🎏 Cờ cá chép|🎐 Chuông gió|🌸 Hoa anh đào|🍵 Trà xanh|🏮 Đèn lồng|🎋 Cây tanabata|🐟 Cá koi|🍣 Sushi|🥢 Đôi đũa|🎎 Búp bê hina|⛩️ Cổng torii|🗻 Núi Phú Sĩ|🦊 Cáo kitsune|🐱 Mèo may mắn|🎆 Pháo hoa|🥋 Võ phục|🐉 Rồng thần|🏯 Lâu đài|👑 Vương miện Shogun|🌕 Trăng tsukimi'.split('|');
-const RAR = i => i < 12 ? 0 : i < 19 ? 1 : 2, RN = ['Thường', 'Hiếm ✨', 'Huyền thoại 👑'];
+const ITEMS = '🍙 Cơm nắm おにぎり|🍜 Mì nước ラーメン|🍡 Bánh nếp xiên 団子|🎏 Cờ cá chép 鯉のぼり|🎐 Chuông gió 風鈴|🌸 Hoa anh đào 桜|🍵 Trà xanh お茶|🏮 Đèn lồng 提灯|🎋 Cây ước nguyện 七夕|🐟 Cá chép cảnh 錦鯉|🍣 Cơm cá sống 寿司|🥢 Đôi đũa お箸|🍘 Bánh gạo giòn 煎餅|🍱 Hộp cơm 弁当|🍢 Xiên đồ nấu おでん|🥟 Há cảo 餃子|🍤 Tôm chiên giòn 天ぷら|🍛 Cơm cà ri カレー|🍚 Chén cơm trắng ご飯|🥮 Bánh trung thu 月餅|🍥 Chả cá xoáy 鳴門|🍧 Kem đá bào かき氷|🍦 Kem ốc quế|🍰 Bánh kem dâu|🍩 Bánh vòng|🍓 Dâu tây いちご|🍑 Quả đào 桃|🍉 Dưa hấu すいか|🍊 Quả quýt みかん|🍎 Quả táo|🥕 Củ cà rốt|🍆 Cà tím ngố なす|🌽 Bắp ngô|🍄 Nấm hương 椎茸|🥒 Dưa leo|🥚 Quả trứng cười|🥤 Ly trà sữa|🧃 Hộp nước trái cây|🥛 Ly sữa tươi|🍪 Bánh quy|🍫 Thanh sô cô la|🍬 Viên kẹo ngọt|🍭 Kẹo mút|🎈 Bóng bay|🎀 Chiếc nơ hồng|🎒 Cặp sách ランドセル|✏️ Bút chì えんぴつ|📚 Chồng sách|🧸 Gấu bông|🎠 Ngựa gỗ xoay|🧩 Mảnh ghép|🎲 Con xúc xắc|⚽ Quả bóng đá|🏀 Quả bóng rổ|🚲 Xe đạp|🚌 Xe buýt|🚄 Tàu siêu tốc 新幹線|☂️ Ô che mưa 傘|🧦 Chiếc tất lẻ loi|🎨 Hộp màu vẽ|🎎 Búp bê ngày hội 雛人形|⛩️ Cổng đền 鳥居|🗻 Núi Phú Sĩ 富士山|🦊 Hồ ly 狐|🐱 Mèo vẫy tay 招き猫|🎆 Pháo hoa 花火|🥋 Võ phục 道着|🐼 Gấu trúc ngủ gật|🦝 Lửng bụng tròn 狸|🐵 Khỉ tắm suối nóng 温泉|🦌 Hươu công viên 鹿|🐧 Chim cánh cụt lạch bạch|🦄 Kỳ lân cầu vồng|🐸 Ếch nhảy ao 蛙|🐢 Rùa trường thọ 亀|🦉 Cú đêm thông thái|🐙 Bạch tuộc dẻo 蛸|🦀 Cua đỏ 蟹|🐝 Ong thợ chăm chỉ|🦋 Bướm lấp lánh 蝶|🐞 Bọ rùa may mắn|🐰 Thỏ giã bánh 兎|🐶 Chó mặt cười 柴犬|🐤 Gà con tròn xoe|🦆 Vịt bơi lạch bạch|🐬 Cá heo nhào lộn|🐊 Cá sấu hiền lành|🐳 Cá voi phun nước|🦔 Nhím xù lông|🐿️ Sóc ôm hạt dẻ|🐉 Rồng thần 龍|🏯 Lâu đài 城|👑 Vương miện tướng quân 将軍|🌕 Trăng rằm 月見|🌈 Cầu vồng sau mưa|🚀 Tên lửa lên mặt trăng|🧙 Phù thủy áo choàng|🐲 Rồng con phun lửa|💎 Kim cương lấp lánh|🏆 Cúp vô địch'.split('|');
+const RAR = i => i < 60 ? 0 : i < 90 ? 1 : 2, RN = ['Thường', 'Hiếm ✨', 'Huyền thoại 👑'];
 const today = () => new Date().toLocaleDateString('sv');
 let note = '';
 function rollDay() {
@@ -247,7 +260,7 @@ function openGift() {
       const i = roll(S.lh || 2), dup = S.inv.includes(i), [em, ...nm] = ITEMS[i].split(' '), r = RAR(i), name = nm.join(' ');
       if (dup) S.xp += 15; else S.inv.push(i);
       save(); fanfare(); burst(); gb.className = 'gb pop'; gb.textContent = em;
-      ov.querySelector('#gt').innerHTML = `<b class="r${r}" style="font-size:1.3rem">${RN[r]}</b><br><b style="font-size:1.4rem">${esc(name)}</b><br>${dup ? 'Đã có rồi nên đổi thành +15 XP!' : 'Món mới cho bộ sưu tập!'}<br><button class="main">Tuyệt! Đóng lại</button>`;
+      ov.querySelector('#gt').innerHTML = `<b class="r${r}" style="font-size:1.3rem">${RN[r]}</b><br><b style="font-size:1.4rem">${esc(name)}</b><br>${dup ? 'Đã có rồi nên đổi thành +15 điểm!' : 'Món mới cho bộ sưu tập!'}<br><button class="main">Tuyệt! Đóng lại</button>`;
       speak('Tuyệt vời! ' + name, 'vi-VN');
       ov.querySelector('button').onclick = e => { e.stopPropagation(); ov.remove(); home(); };
     }, 900);
@@ -262,17 +275,17 @@ function coll() {
 
 function homeStats() {
   const lv = lvOf(S.xp), lo = 50 * (lv - 1) ** 2, hi = 50 * lv * lv;
-  return `<p class="sub">${title(lv)} · Lv ${lv} · XP ${S.xp}</p><div class="xp"><i style="width:${(S.xp - lo) / (hi - lo) * 100}%"></i></div>` + statsHtml();
+  return `<p class="sub">${title(lv)} · Cấp ${lv} · Điểm ${S.xp}</p><div class="xp"><i style="width:${(S.xp - lo) / (hi - lo) * 100}%"></i></div>` + statsHtml();
 }
 function settings() {
   goTop();
   $.innerHTML = '<h1>⚙️ Cài đặt âm thanh</h1>';
   const m = el('div', 'menu', '');
-  [['snd', '🔔 Âm thanh hiệu ứng'], ['voice', '🗣️ Giọng khen và đọc to'], ['bgm', '🎵 Nhạc nền (trong game)']].forEach(([k, t]) => m.append(el('button', '', `${t}: ${S[k] ? 'Bật' : 'Tắt'}`, () => { S[k] = !S[k]; save(); settings(); })));
+  [['snd', '🔔 Âm thanh hiệu ứng'], ['voice', '🗣️ Giọng khen và đọc to'], ['bgm', '🎵 Nhạc nền (trong trò chơi)']].forEach(([k, t]) => m.append(el('button', '', `${t}: ${S[k] ? 'Bật' : 'Tắt'}`, () => { S[k] = !S[k]; save(); settings(); })));
   m.append(el('button', '', `🔊 Tự đọc từ vựng: ${AUTO() ? 'Bật' : 'Tắt'}`, () => { try { localStorage.setItem('auto', AUTO() ? '0' : '1'); } catch (e) {} settings(); }));
   $.append(m); bar(el('button', 'main', 'Trang chính', home));
 }
-// Dữ liệu Kanji của game thành các bài học trong Sakura (có tự đọc, kiểm tra 4 đáp án)
+// Dữ liệu Kanji của trò chơi thành các bài học trong Sakura (có tự đọc, kiểm tra 4 đáp án)
 function loadKanji(t) {
   let L = 133;
   t.split(/\r?\n/).forEach(l => {
@@ -281,16 +294,16 @@ function loadKanji(t) {
     if (L <= 133) return;
     const p = l.split('|').map(s => s.trim()); if (p.length >= 3 && p[0] && p[2]) base[L].push({j: p[0], r: p[1], v: p[2]});
   });
-  if (L > 133) { SEC.push({n: 'Kanji và từ Minna (từ game)', s: 134, e: L, p: 'Kanji', d: 133}); LAST = L; }
+  if (L > 133) { SEC.push({n: 'Kanji và từ Minna (từ trò chơi)', s: 134, e: L, p: 'Kanji', d: 133}); LAST = L; }
 }
 const KG = (toSak => {
   const speak = (t, l) => say(t, l);
   // Đáp án là tiếng Nhật (k, r) -> đọc tiếng Việt; đáp án là tiếng Việt (m) -> đọc tiếng Nhật
 const sayQ = (w, t) => t === 'm' ? speak(w.r.split('/')[0].trim() || w.k, 'ja-JP') : speak(w.v, 'vi-VN');
-function bar() { const n = el('nav', '', ''), d = el('div', '', ''); d.append(el('button', '', '🏠 Trang chủ · Home', () => { if (confirm('Thoát ván này và về Trang chủ?')) home(); })); n.append(d); return n; }
+function bar() { const n = el('nav', '', ''), d = el('div', '', ''); d.append(el('button', '', '🏠 Trang chủ', () => { if (confirm('Thoát ván này và về Trang chủ?')) home(); })); n.append(d); return n; }
 function parse(t) { let g = '', lv = ''; const out = []; t.split(/\r?\n/).forEach(l => { l = l.trim(); if (!l || l.startsWith('//')) return; if (l[0] === '#') { const h = l.slice(1).split('>').map(s => s.trim()); lv = h.length > 1 ? h[0] : ''; g = h.length > 1 ? h[1] : h[0]; return; } const p = l.split('|').map(s => s.trim()); if (p.length >= 3 && p[0] && p[2]) out.push({k: p[0], r: p[1], v: p[2], g, lv}); }); return out; }
 
-const T = 12, MON = [['👹', 'Oni'], ['👺', 'Tengu'], ['🐉', 'Rồng'], ['🦊', 'Kitsune'], ['👻', 'Yūrei'], ['🐙', 'Tako']];
+const T = 12, BONUS = 300, MON = [['👹', 'Quỷ 鬼'], ['👺', 'Thiên cẩu 天狗'], ['🐉', 'Rồng 龍'], ['🦊', 'Hồ ly 狐'], ['👻', 'Ma 幽霊'], ['🐙', 'Bạch tuộc 蛸']];
 const MODES = [['k', '🔍 Tìm chữ', 'Cho cách đọc + nghĩa → chọn kanji'], ['m', '💡 Đoán nghĩa', 'Cho kanji → chọn nghĩa tiếng Việt'], ['r', '🔊 Đoán cách đọc', 'Cho kanji → chọn cách đọc'], ['x', '🎲 Hỗn hợp', 'Trộn cả 3 kiểu']];
 let pool = [], lvl = '', grp = '', G = {}, tm;
 const sel = () => pool.filter(w => (!lvl || w.lv === lvl) && (!grp || w.g === grp));
@@ -302,7 +315,7 @@ function home() {
   $.classList.add('kg'); clearInterval(tm); clearTimeout(G.to); bgm(false); try { speechSynthesis.cancel(); } catch (e) {}
   const lv = lvOf(S.xp), lo = 50 * (lv - 1) ** 2, hi = 50 * lv * lv;
   const lvs = [...new Set(pool.map(w => w.lv).filter(Boolean))], gs = [...new Set(pool.filter(w => !lvl || w.lv === lvl).map(w => w.g).filter(Boolean))];
-  $.innerHTML = `<h1>漢字 Sakura Quest</h1><p class="sub">${title(lv)} · Lv ${lv}</p><div class="xp"><i style="width:${(S.xp - lo) / (hi - lo) * 100}%"></i></div><p class="sub">XP ${S.xp} · Kỷ lục ${S.best} · Đang chọn ${sel().length} chữ</p>${statsHtml()}`;
+  $.innerHTML = `<h1>漢字 Sakura</h1><p class="sub">${title(lv)} · Cấp ${lv}</p><div class="xp"><i style="width:${(S.xp - lo) / (hi - lo) * 100}%"></i></div><p class="sub">Điểm ${S.xp} · Kỷ lục ${S.best} · Đang chọn ${sel().length} chữ</p>${statsHtml()}`;
   if (S.gifts > 0) $.append(el('button', 'main bn', '🎁 Mở hộp quà (' + S.gifts + ')', openGift), el('div', 'gap', ''));
   if (lvs.length) { const c = el('div', 'chips', ''); ['', ...lvs].forEach(x => chip(c, x || 'Tất cả', x === lvl, () => { lvl = x; grp = ''; home(); })); $.append(c); }
   if (gs.length > 1) { const c = el('div', 'chips', ''); ['', ...gs].forEach(x => chip(c, x || 'Mọi nhóm', x === grp, () => { grp = x; home(); })); $.append(c); }
@@ -326,13 +339,13 @@ function q() {
   for (const x of mix(pool).sort((a, b) => (b.k.length === w.k.length) - (a.k.length === w.k.length))) { if (ds.length >= 3) break; if (x.k !== w.k && !seen.has(x[key])) { seen.add(x[key]); ds.push(x); } }
   const opts = mix([w, ...ds]); G.cur = {w, key, opts, t}; G.left = T; G.lock = false;
   const prompt = t === 'k' ? `<div class="q">${esc(w.r)}</div><div class="rd">${esc(w.v)}</div>` : `<div class="q kj">${esc(w.k)}</div><div class="rd">${t === 'm' ? 'nghĩa là gì?' : 'đọc thế nào?'}</div>`;
-  const hud = G.two ? `<div class="pl">${G.ps.map((p, j) => `<span class="${j === G.i % 2 ? 'on' : ''}">${esc(p.n)} ⭐${p.score}</span>`).join('')}</div>` : `<div class="hud"><span>${'❤️'.repeat(G.hp)}${'🖤'.repeat(3 - G.hp)}</span><span>⭐ ${G.score}</span><span>${P.combo > 1 ? '🔥 x' + P.combo : ''}</span></div>`;
-  $.innerHTML = `${hud}<div class="mon" id="mon">${G.mon[0]}</div><div class="sub">${G.mon[1]}</div><div class="bar"><i style="width:${100 - G.i / G.qs.length * 100}%"></i></div><div class="tb" id="tbw"><i id="tb" style="width:100%"></i></div>${prompt}<div id="rp"></div><div class="opts" id="os"></div><div class="fb" id="fb"></div>`;
+  const hud = G.two ? `<div class="pl">${G.ps.map((p, j) => `<span class="${j === G.i % 2 ? 'on' : ''}">${esc(p.n)} ⭐${p.score}</span>`).join('')}</div>` : `<div class="hud"><span>${'❤️'.repeat(G.hp)}${'🖤'.repeat(3 - G.hp)}</span><span>⭐ ${G.score}</span><span>${P.combo > 1 ? '🔥 x' + P.combo : ''}${P.fast ? ' ⚡x' + P.fast : ''}</span></div>`;
+  $.innerHTML = `${hud}<div class="mon" id="mon">${G.mon[0]}</div><div class="sub">${G.mon[1]}</div><div class="bar"><i style="width:${100 - G.i / G.qs.length * 100}%"></i></div><div class="tb" id="tbw"><i id="tb" style="width:100%"></i></div><div class="urge" id="ug">⚡ Nhanh tay! Trả lời trong ¼ thời gian để nhận thưởng</div>${prompt}<div id="rp"></div><div class="opts" id="os"></div><div class="fb" id="fb"></div>`;
   const os = document.getElementById('os'); opts.forEach((o, i) => os.append(el('button', 'opt' + (t === 'k' ? ' kb' : ''), esc(o[key]), () => ans(i))));
   document.getElementById('rp').append(el('button', 'sm', '🔊 Nghe lại', () => sayQ(w, t)));
   $.append(bar()); setTimeout(() => { if (G.cur && G.cur.w === w) sayQ(w, t); }, 250);
-  const tb = document.getElementById('tb'), tw = document.getElementById('tbw');
-  clearInterval(tm); tm = setInterval(() => { G.left -= .1; tb.style.width = Math.max(G.left, 0) / T * 100 + '%'; tw.classList.toggle('warn', G.left < 4); if (G.left <= 0) ans(-1); }, 100);
+  const tb = document.getElementById('tb'), tw = document.getElementById('tbw'), ug = document.getElementById('ug');
+  clearInterval(tm); tm = setInterval(() => { G.left -= .1; tb.style.width = Math.max(G.left, 0) / T * 100 + '%'; tw.classList.toggle('warn', G.left < 4); ug.style.visibility = G.left >= T * .75 ? 'visible' : 'hidden'; if (G.left <= 0) ans(-1); }, 100);
 }
 
 function ans(i) {
@@ -340,8 +353,19 @@ function ans(i) {
   const c = G.cur, w = c.w, P = G.two ? G.ps[G.i % 2] : G, ok = i >= 0 && c.opts[i].k === w.k, bs = [...$.querySelectorAll('.opt')], mon = document.getElementById('mon');
   bs.forEach((b, j) => { b.disabled = true; if (c.opts[j].k === w.k) b.classList.add('ok'); });
   let msg;
-  if (ok) { P.combo++; P.right++; const pts = 100 * Math.min(P.combo, 5) + Math.round(G.left * 10); P.score += pts; good(P.combo); mon.classList.add('hit'); S.dr++; save(); msg = `✨ ${mix(PRAISE)[0]} +${pts}${P.combo >= 3 ? ' 🔥 COMBO x' + P.combo : ''}`; if (P.combo === 3 || P.combo === 5) speak('すごい！', 'ja-JP'); if (P.combo === 5) burst(); }
-  else { if (!G.two) G.hp--; P.combo = 0; bad(); if (bs[i]) bs[i].classList.add('no'); $.classList.add('shake'); setTimeout(() => $.classList.remove('shake'), 400); mon.classList.add('atk'); msg = (i < 0 ? '⏰ Hết giờ! ' : '💪 ') + mix(['Suýt nữa!', 'Cố lên nào!', 'Lần sau sẽ đúng!'])[0]; }
+  if (ok) {
+    P.combo++; P.right++; const pts = 100 * Math.min(P.combo, 5) + Math.round(G.left * 10), fast = G.left >= T * .75;
+    P.score += pts; good(P.combo); mon.classList.add('hit'); S.dr++;
+    msg = `✨ ${mix(PRAISE)[0]} +${pts}${P.combo >= 3 ? ' 🔥 LIÊN TIẾP x' + P.combo : ''}`;
+    if (fast) {
+      P.fast = (P.fast || 0) + 1; sugoi(); msg += `<br>⚡ Nhanh như chớp! すごい！ (${P.fast}/3)`;
+      if (P.fast === 2) { P.score += BONUS; msg += ` · +${BONUS} điểm thưởng`; }
+      if (P.fast === 3) { S.gifts++; P.fast = 0; msg += ' · +1 🎁 Hộp quà!'; burst(); }
+    } else { P.fast = 0; if (P.combo === 3 || P.combo === 5) speak('すごい！', 'ja-JP'); }
+    if (P.combo === 5) burst();
+    save();
+  }
+  else { if (!G.two) G.hp--; P.combo = 0; P.fast = 0; bad(); if (bs[i]) bs[i].classList.add('no'); $.classList.add('shake'); setTimeout(() => $.classList.remove('shake'), 400); mon.classList.add('atk'); msg = (i < 0 ? '⏰ Hết giờ! ' : '💪 ') + mix(['Suýt nữa!', 'Cố lên nào!', 'Lần sau sẽ đúng!'])[0]; }
   document.getElementById('fb').innerHTML = `${msg}<br><b>${esc(w.k)}</b> · ${esc(w.r)} · ${esc(w.v)}`;
   G.i++; G.to = setTimeout(q, ok ? 1100 : 2200);
 }
@@ -351,15 +375,15 @@ function end() {
   if (G.two) {
     const [a, b] = G.ps, w = a.score === b.score ? null : a.score > b.score ? a : b;
     $.innerHTML = `<h1>${w ? '🏆 ' + esc(w.n) + ' thắng!' : '🤝 Hòa nhau!'}</h1><div class="mon">${w ? '👑' : '🤝'}</div><div class="box">${G.ps.map(p => `<div class="sc"><b>${esc(p.n)}</b><span>${p.right} đúng · ⭐ ${p.score}</span></div>`).join('')}</div>`;
-    checkQ(); save(); btns(); burst(); fanfare(); speak(w ? w.n + ' thắng! Giỏi quá!' : 'Hòa nhau! Cả hai đều giỏi!', 'vi-VN'); return;
+    checkQ(); save(); btns(); burst(); fanfare(); sayMany([['すごい！', 'ja-JP'], [w ? w.n + ' thắng! Giỏi quá!' : 'Hòa nhau! Cả hai đều giỏi!', 'vi-VN']]); return;
   }
   const win = G.hp > 0, gain = Math.round(G.score / 10) + (win ? 20 : 0), old = lvOf(S.xp);
   S.xp += gain; if (win) { S.gifts++; S.lh = G.hp; } const nb = G.score > S.best; if (nb) S.best = G.score; checkQ(); save();
   const lv = lvOf(S.xp), nm = player(), cheer = mix(['Giỏi quá con ơi!', 'Tuyệt vời! Con thắng rồi!', 'Siêu đẳng! Con học giỏi lắm!'])[0], enc = 'Không sao đâu, thử lại nào! Cố lên!';
   if (gain > 0) sendScore({lesson: 0, mode: 2, pct: Math.round(G.right * 100 / G.qs.length), xp: gain});
-  $.innerHTML = `<h1>${win ? '🎉 Thắng rồi!' : '😵 Hết tim rồi!'}</h1><div class="mon">${win ? '🏆' : '💪'}</div><div class="stars">${win ? '⭐'.repeat(G.hp) : '—'}</div><p class="sub">${win ? cheer : enc}</p><div class="box"><p>Đúng <b>${G.right}/${G.qs.length}</b> · Điểm <b>${G.score}</b>${nb ? ' 🏅 Kỷ lục mới!' : ''}</p><p>+${gain} XP${win ? ' · +1 🎁' : ''}${lv > old ? ` · <b>Lên cấp ${lv} – ${title(lv)}!</b>` : ''}</p>${nm ? '' : '<p class="sub">Viết tên ở trang chính để lên bảng xếp hạng nhé.</p>'}</div>`;
+  $.innerHTML = `<h1>${win ? '🎉 Thắng rồi!' : '😵 Hết tim rồi!'}</h1><div class="mon">${win ? '🏆' : '💪'}</div><div class="stars">${win ? '⭐'.repeat(G.hp) : '—'}</div><p class="sub">${win ? cheer : enc}</p><div class="box"><p>Đúng <b>${G.right}/${G.qs.length}</b> · Điểm <b>${G.score}</b>${nb ? ' 🏅 Kỷ lục mới!' : ''}</p><p>+${gain} điểm${win ? ' · +1 🎁' : ''}${lv > old ? ` · <b>Lên cấp ${lv} – ${title(lv)}!</b>` : ''}</p>${nm ? '' : '<p class="sub">Viết tên ở trang chính để lên bảng xếp hạng nhé.</p>'}</div>`;
   btns();
-  if (win) { burst(); fanfare(); speak(cheer, 'vi-VN'); } else speak(enc, 'vi-VN');
+  if (win) { burst(); fanfare(); sayMany([['すごい！', 'ja-JP'], [cheer, 'vi-VN']]); } else speak(enc, 'vi-VN');
 }
 
 
@@ -368,19 +392,19 @@ function end() {
     for (let L = 1; L <= 50; L++) words(L).forEach(w => { if (w.r && w.r !== w.j && /[\u4e00-\u9fff]/.test(w.j)) pool.push({k: w.j, r: w.r, v: w.v, g: 'Bài ' + L, lv: 'Từ vựng ' + (L <= 25 ? 'N5' : 'N4')}); });
     lvl = ''; grp = ''; home();
   }
-  return {open};
+  return {open, _g: () => G};
 })(() => home());
 
 loadS();
 function home() {
   goTop(); flush();
-  $.innerHTML = '<h1>🌸 Học tiếng Nhật 🌸</h1><p class="sub">Từ vựng, ngữ pháp, Kanji và game vui</p>' + homeStats();
+  $.innerHTML = '<h1>🌸 Học tiếng Nhật 🌸</h1><p class="sub">Từ vựng, ngữ pháp, Kanji và trò chơi vui</p>' + homeStats();
   const me = player(), pm = el('div', 'menu', '');
   pm.append(el('button', '', me ? `🏆 ${esc(me.name)} · Bảng xếp hạng tuần` : '✏️ Viết tên để lên bảng xếp hạng', me ? rank : pick));
   if (me) pm.append(el('button', '', '👥 Đổi người chơi / viết tên mới', pick));
   pm.append(el('button', '', `🔊 Tự đọc từ vựng: ${AUTO() ? 'Bật' : 'Tắt'} (chạm để đổi)`, () => { try { localStorage.setItem('auto', AUTO() ? '0' : '1'); } catch (e) {} home(); }));
   if (S.gifts > 0) pm.prepend(el('button', 'main bn', '🎁 Mở hộp quà (' + S.gifts + ')', openGift));
-  pm.append(el('button', 'main', '🎮 Game Kanji Sakura Quest', KG.open), el('button', '', '🎒 Bộ sưu tập quà', coll), el('button', '', '⚙️ Cài đặt âm thanh', settings));
+  pm.append(el('button', 'main', '🎮 Trò chơi Kanji Sakura', KG.open), el('button', '', '🎒 Bộ sưu tập quà', coll), el('button', '', '⚙️ Cài đặt âm thanh', settings));
   $.append(pm);
   const wr = wrongItems();
   if (wr.length) { const m0 = el('div', 'menu', ''); m0.append(el('button', '', `🔁 Ôn lại các từ sai (${wr.length})`, () => review(wr, home))); $.append(m0); }
@@ -469,7 +493,7 @@ function rank() {
   $.append(tb, out);
   api('board').then(j => {
     const k = rkTab ? 't' : 'w', rows = j.rows.filter(r => r[k] > 0).sort((a, b) => b[k] - a[k]);
-    out.outerHTML = rows.length ? rows.map((r, i) => `<div class="sc"${me && r.id === me.id ? ' style="font-weight:700;color:var(--pk2)"' : ''}><span>${i + 1}. ${esc(r.name)}</span><span>Tuần ${r.w} · Tổng ${r.t} XP</span></div>`).join('') : '<p class="hint">Chưa có ai trên bảng này. Làm một bài kiểm tra để lên bảng đầu tiên!</p>';
+    out.outerHTML = rows.length ? rows.map((r, i) => `<div class="sc"${me && r.id === me.id ? ' style="font-weight:700;color:var(--pk2)"' : ''}><span>${i + 1}. ${esc(r.name)}</span><span>Tuần ${r.w} · Tổng ${r.t} điểm</span></div>`).join('') : '<p class="hint">Chưa có ai trên bảng này. Làm một bài kiểm tra để lên bảng đầu tiên!</p>';
   }).catch(() => { out.textContent = 'Chưa kết nối được máy chủ.'; });
   bar(el('button', 'main', 'Trang chính', home));
 }
@@ -558,7 +582,7 @@ function io(out) {
     saveMine(); home();
   }));
 }
-let deck = [], n = 0, mode = 0, qt = '', qb = home, ql = [], qL = 0, sent = 0, cmb = 0, rwTxt = '';
+let deck = [], n = 0, mode = 0, qt = '', qb = home, ql = [], qL = 0, sent = 0, cmb = 0, rwTxt = '', praiseNow = false;
 function quizList(list, md, title, back, L0 = 0) {
   qL = L0; sent = 0; cmb = 0; rwTxt = ''; qt = title; mode = md; qb = back; ql = list; n = 0;
   const pc = {}, poolOf = L => { const s = secOf(L); if (!pc[s.s]) { let a = []; for (let k = s.s; k <= s.e; k++) a = a.concat(words(k)); pc[s.s] = a; } return pc[s.s]; };
@@ -580,8 +604,8 @@ function result() {
     S.xp += gain; if (pass && qL) S.gifts++;
     rollDay(); checkQ(); save();
     const lv = lvOf(S.xp);
-    rwTxt = `+${gain} XP${pass && qL ? ' · +1 🎁' : ''}${lv > old ? ` · <b>Lên cấp ${lv} – ${title(lv)}!</b>` : ''}`;
-    if (pass) { burst(); fanfare(); say(mix(['Giỏi quá con ơi!', 'Tuyệt vời! Con đạt rồi!', 'Siêu đẳng! Con học giỏi lắm!'])[0], 'vi-VN'); } else say('Không sao đâu, thử lại nào! Cố lên!', 'vi-VN');
+    rwTxt = `+${gain} điểm${pass && qL ? ' · +1 🎁' : ''}${lv > old ? ` · <b>Lên cấp ${lv} – ${title(lv)}!</b>` : ''}`;
+    if (pass) { burst(); fanfare(); sayMany([['すごい！', 'ja-JP'], [mix(['Giỏi quá con ơi!', 'Tuyệt vời! Con đạt rồi!', 'Siêu đẳng! Con học giỏi lắm!'])[0], 'vi-VN']]); } else say('Không sao đâu, thử lại nào! Cố lên!', 'vi-VN');
   }
   const bad = deck.filter(q => q.pick !== q.right).map(q => q.x);
   $.innerHTML = `<h1>${esc(qt)}</h1><div class="q">Đúng ${ok}/${deck.length} (${pct}%)</div><div class="q" style="color:var(--${pass ? 'okl' : 'nol'})">${pass ? '🌸 ĐẠT' : 'CHƯA ĐẠT'}</div><p class="hint" style="text-align:center">${pass ? 'Giỏi quá! Từ 90% trở lên là đạt.' : 'Cần từ 90% trở lên mới đạt. Học lại các từ sai rồi thử lại nhé.'}</p>${rwTxt ? `<div class="box">${rwTxt}</div>` : ''}`;
@@ -601,7 +625,7 @@ function show() {
     const st = q.pick === null ? '' : o === q.right ? ' ok' : o === q.pick ? ' no' : '';
     const b = el('button', 'opt' + st, esc(o), () => {
       q.pick = o;
-      if (o === q.right) { delete wrong[key(x)]; cmb++; good(cmb); S.dr++; save(); if (cmb === 3 || cmb === 5) setTimeout(() => say('すごい！', 'ja-JP'), 1400); if (cmb === 5) burst(); }
+      if (o === q.right) { delete wrong[key(x)]; cmb++; good(cmb); S.dr++; save(); if (cmb === 3 || cmb === 5) praiseNow = true; if (cmb === 5) burst(); }
       else { wrong[key(x)] = 1; cmb = 0; bad(); }
       saveWrong(); show();
     });
@@ -611,7 +635,7 @@ function show() {
   if (q.pick !== null) {
     $.append(el('p', 'hint', q.pick === q.right ? 'Đúng rồi! Giỏi quá 🌸' : 'Chưa đúng, đáp án là ô màu xanh.'));
     if (x.ex) $.append(el('p', 'hint', `<span lang="ja">${esc(x.ex)}</span>`));
-    if (mode) speak(x.ex || x.r || x.j);
+    if (praiseNow) { praiseNow = false; sayMany([['すごい！', 'ja-JP'], [x.r || x.j, 'ja-JP']]); } else if (mode) speak(x.ex || x.r || x.j);
   }
   bar(el('button', '', 'Trở về', () => { if (n) { n--; show(); } else qb(); }), el('button', '', '🏠', home), el('button', 'main', 'Tiếp theo', () => { n++; show(); }));
 }

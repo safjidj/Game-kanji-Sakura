@@ -39,3 +39,6 @@
 ## Chế độ chơi
 - 4 kiểu: Tìm chữ, Đoán nghĩa, Đoán cách đọc, Hỗn hợp.
 - 1 người (10 câu, 3 tim) hoặc 2 người (16 câu, luân phiên, không mất tim).
+
+## Bài kiểm tra trong phần Sakura (từ vựng, ngữ pháp, giao tiếp, Kanji)
+Dùng đúng bộ hiệu ứng của trò chơi: quái vật lắc lư, thanh thời gian (12 giây; câu dài 20 giây), dòng "⚡ Nhanh tay!", tự chuyển câu sau 1,1 giây (đúng) hoặc 2,2 giây (sai), âm "ting" tăng dần, tiếng "bụp" và rung màn hình khi sai, pháo hoa khi đúng liên tiếp 5 câu hoặc khi đạt, "すごい！", nhạc nền, hộp quà (đạt từ 90%, hoặc 3 lần nhanh tay liên tiếp). Không có tim nên bài luôn làm hết được. Điểm kinh nghiệm = điểm ván ÷ 10, đạt thưởng thêm 20.
